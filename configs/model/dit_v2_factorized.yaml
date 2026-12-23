@@ -1,0 +1,12 @@
+# Fixed-cardinality DiT v2 with a separate particle-number model.
+defaults:
+  - dit_v2
+  - override /loss_weights: factorized
+  - _self_
+
+module:
+  model:
+    heads_args: null
+    ins_head_args: null
+    reservoir_insertion_head_args: null
+    insertion_location_head_args: null

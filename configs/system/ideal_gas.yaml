@@ -1,0 +1,100 @@
+# @package data
+root_path: ${oc.env:PROJECT_ROOT}/data/grand_canonical_ideal_gas
+archive_root: ${data.root_path}/materialized
+require_archive: true
+
+activity: 4.0
+box_length: 1.0
+max_particles: 16
+use_pbc: true
+# unit_std: model coords have Unif std 1 (box length sqrt(12)).
+# unit_box: model coords use the physical cell length (box length 1).
+coordinate_normalization: unit_std
+# Normalized box length exposed for periodic model layers.
+periodic_box_size: 3.4641016151377544
+
+# Source mixture exposes the empty boundary while retaining abundant non-empty
+# node-edit supervision. The target is the full (not zero-truncated) Poisson law.
+source_empty_probability: 0.10
+source_fixed_n: 4
+source_uniform_min: null
+source_uniform_max: null
+allow_charged: false
+
+preprocessing:
+  _target_: grand_canonical_generator.dataset.unconditional.ideal_gas.IdealGasPreprocessing
+  activity: ${data.activity}
+  box_length: ${data.box_length}
+  max_particles: ${data.max_particles}
+  source_empty_probability: ${data.source_empty_probability}
+  source_fixed_n: ${data.source_fixed_n}
+  source_uniform_min: ${data.source_uniform_min}
+  source_uniform_max: ${data.source_uniform_max}
+  use_pbc: ${data.use_pbc}
+  coordinate_normalization: ${data.coordinate_normalization}
+
+vocab: null
+
+datamodule:
+  _target_: grand_canonical_generator.dataset.core.lightning_datamodule.LightningDataModule
+  vocab: ${data.vocab}
+  distributions: null
+  representation: ${representation}
+  datasets:
+    train:
+      _target_: grand_canonical_generator.dataset.unconditional.ideal_gas.PeriodicIdealGasDataset
+      vocab: ${data.vocab}
+      distributions: null
+      split: train
+      num_samples: 65536
+      seed: 20260720
+      archive_root: ${data.archive_root}
+      activity: ${data.activity}
+      max_particles: ${data.max_particles}
+      require_archive: ${data.require_archive}
+      coordinate_normalization: ${data.coordinate_normalization}
+    val:
+      - _target_: grand_canonical_generator.dataset.unconditional.ideal_gas.PeriodicIdealGasDataset
+        vocab: ${data.vocab}
+        distributions: null
+        split: val
+        num_samples: 4096
+        seed: 20260720
+        archive_root: ${data.archive_root}
+        activity: ${data.activity}
+        max_particles: ${data.max_particles}
+        require_archive: ${data.require_archive}
+        coordinate_normalization: ${data.coordinate_normalization}
+    test:
+      - _target_: grand_canonical_generator.dataset.unconditional.ideal_gas.PeriodicIdealGasDataset
+        vocab: ${data.vocab}
+        distributions: null
+        split: test
+        num_samples: 4096
+        seed: 20260720
+        archive_root: ${data.archive_root}
+        activity: ${data.activity}
+        max_particles: ${data.max_particles}
+        require_archive: ${data.require_archive}
+        coordinate_normalization: ${data.coordinate_normalization}
+  interpolator: ${interpolator}
+  rotate: false
+  n_augmentations: 1
+  # Explicit symmetry ablation mode. ``so3`` reuses Grand-Canonical Generator's molecular
+  # augmentation; ``cubic``, ``translation``, and ``cubic_translation`` are
+  # exact symmetries of this fixed cubic torus.
+  augmentation_mode: none
+  num_workers:
+    train: 8
+    val: 8
+    test: 8
+  prefetch_factor: 1
+  batch_size:
+    train: 128
+    # 4 validation batches x 512 graphs = 2048 samples, matching the offline
+    # generative evaluation budget used for count / g(r) reporting.
+    val: 512
+    test: 512
+  n_atoms_strategy: ${task.n_atoms_strategy}
+  optimal_transport: ${task.optimal_transport}
+  time_dist: ${model.module.time_dist}

@@ -1,0 +1,42 @@
+integrator:
+  # Integrate coordinates and configured insertion, deletion, and substitution events.
+  _target_: grand_canonical_generator.flow_matching.integration_atomic.RateIntegrator
+  vocab: ${data.vocab}
+  distributions: None
+  insertion_params: ${model.insertion_params}
+  n_atoms_strategy: ${task.n_atoms_strategy}
+  # strategy used for sampling time during **integration**
+  # NOTE can be different from the time strategy used for the model (see below)
+  time_strategy: log # "linear", "log", or "beta"
+  # shape params for time_strategy: beta (Beta inverse-CDF spacing).
+  # defaults match the model's beta_sched (concentration1=2.0, concentration0=1.0)
+  time_beta_alpha: 2.0
+  time_beta_beta: 1.0
+  num_integration_steps: 100
+  # Analytic schedule-factor quadrature of the known kappa factor over each
+  # graph-insertion interval (learned intensity frozen at the left endpoint).
+  # ``euler`` reproduces historical left-endpoint schedule-hazard steps.
+  insertion_schedule_integration: analytic_schedule_factor
+  # ``bernoulli``: at most one graph insertion per interval.
+  # ``poisson``: frozen-intensity Poisson (tau-leap) multi-event update.
+  graph_insertion_event_model: bernoulli
+  ins_noise_scale: ${task.ins_noise_scale}
+  # When true, freshly-inserted nodes are pushed to the t+dt marginal (kappa-mix
+  # on a/c, (1-t)*ins_noise on x) to match training. When false they enter at
+  # the model's clean GMM prediction. Mirrors the existing inserted-edge renoise.
+  renoise_insertions: true
+  # Auto-enable minimum-image updates when distributions.periodic_box_size exists.
+  # Set explicitly only for an intentional periodic ablation.
+  use_minimum_image_position_update: null
+  # Causal control for diagnosing whether the ordinary coordinate field creates
+  # spatial correlations independently of discrete insertion/deletion events.
+  position_flow_mode: learned
+  # ``endpoint`` preserves the historical denoising parameterization:
+  # v_t = MIC(x_1_pred - x_t) / (1 - t). ``velocity`` interprets the
+  # backbone's displacement output directly as v_t and avoids the late-time
+  # endpoint division. Velocity mode should be paired with a displacement-style
+  # backbone output and a flow-consistent coordinate interpolant.
+  position_parameterization: endpoint
+  del_schedule: ${interpolator.del_schedule}
+  ins_schedule: ${interpolator.ins_schedule}
+  sub_schedule: ${interpolator.sub_schedule}

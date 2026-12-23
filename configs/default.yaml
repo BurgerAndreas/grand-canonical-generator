@@ -1,0 +1,23 @@
+defaults:
+  - _self_
+  # The default preset uses the paper MFI geometry with the factorial MLP particle-number head.
+  - experiment: mfi_factorized
+  # Optional Slurm train recipe (step budget, offline, step checkpoints).
+  # Example: `experiment=<lj_experiment> train_recipe=lj_offline_step`.
+  - train_recipe: none
+
+# Model inputs contain positions and atom types. Charged point clouds also use charges.
+representation: pointcloud
+
+# Global experiment seed. Override on the CLI for controlled multi-seed runs.
+# Reproducibility convention: single runs default to 0; multi-seed runs use 1, 2, 3, ...
+seed: 0
+
+# Run directory: <root>/<system>/<stage>/<run_id>. Root is GRAND_CANONICAL_GENERATOR_RUN_ROOT.
+# The default keeps results in outputs/results and separates training from
+# evaluation and analysis.
+# wandb id is GRAND_CANONICAL_GENERATOR_RUN_ID (same as WANDB_RUN_ID). Set in the shell before
+# torchrun, or set automatically for single-process runs in run.py before Hydra composes.
+hydra:
+  run:
+    dir: ${oc.env:GRAND_CANONICAL_GENERATOR_RUN_ROOT,${hydra:runtime.cwd}/outputs/results}/${oc.env:GRAND_CANONICAL_GENERATOR_SYSTEM,${hydra:runtime.choices.system}}/${oc.env:GRAND_CANONICAL_GENERATOR_TASK_TYPE,training}/${oc.env:GRAND_CANONICAL_GENERATOR_RUN_ID}

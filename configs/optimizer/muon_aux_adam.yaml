@@ -1,0 +1,36 @@
+# @package model.module.optimizer_config
+# Shared Muon + auxiliary AdamW preset (originally from configs/model/dit.yaml).
+# Selected by default in configs/model/dit.yaml. Per-run learning
+# rates belong in the defaults package, not in submission scripts.
+#
+# Default LRs (Muon / emb / aux) = 2e-3 / 1e-2 / 1e-2 from the reduced-DiT
+# ODE insertion-CFM sweep (6105679 arm 4).
+optimizer:
+  # no _target_ -> triggers Muon path in configure_optimizers
+  lr: 2e-3
+  momentum: 0.95
+  weight_decay: 0.0
+
+aux_optimizer:
+  lr: 1e-2
+  betas: [0.9, 0.95]
+  eps: 1e-10
+  weight_decay: 0.0
+
+emb_optimizer:
+  lr: 1e-2
+
+# Optional fourth Muon-aux group for ``reservoir_insertion_head``. When absent,
+# intensity parameters share ``aux_optimizer.lr``.
+# intensity_optimizer:
+#   lr: 1e-2
+
+scheduler:
+  _target_: grand_canonical_generator.utils.lr_schedulers.MultiGroupCosineWarmupLR
+  # We don't pass 'optimizer' here; we inject it in the Python script.
+  warmup_fraction: 0.1
+  min_lr_fraction: 0.05      # Decays to 10% of the peak base_lrs defined in your optimizer
+  last_epoch: -1
+
+interval: step
+monitor: null

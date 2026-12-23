@@ -1,0 +1,25 @@
+# DiT v2 backbone and training defaults for periodic grand-canonical models.
+defaults:
+  - dit
+  - _self_
+
+module:
+  _target_: grand_canonical_generator.model.lightning.transformer_v2.LightningModuleRatesTransformerV2
+  ema_decay: 0.999
+  ema_warmup_steps: 5000
+  enable_ema: true
+  use_ema_for_eval: true
+
+backbone:
+  _target_: grand_canonical_generator.model.backbones.dit_v2.ModernDiTBackboneV2
+  position_output_mode: displacement
+  equivariant_output_pairs: null
+  use_geometry_attention_bias: true
+  radius_graph_cutoff: null
+  num_radius_graph_updates: 0
+  ffn_hidden_dim: null
+  ffn_multiple_of: 64
+  qk_norm: true
+  geometry_attention_bias_stride: 2
+  gradient_checkpointing: false
+  coordinate_output_init_std: 0.0

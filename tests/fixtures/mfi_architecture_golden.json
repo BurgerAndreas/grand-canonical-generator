@@ -1,0 +1,408 @@
+{
+  "source": "research-before-main-cleanup-20261010 (47ae69e), archived paper architecture",
+  "seed": 19,
+  "model_config": {
+    "_target_": "grand_canonical_generator.model.backbones.mfi_dit.MfiConditionalDiTBackboneWithHeads",
+    "_recursive_": false,
+    "atom_type_embedding_args": {
+      "_target_": "grand_canonical_generator.model.layers.embedding.Embedding",
+      "num_embeddings": 3,
+      "embedding_dim": 32,
+      "out_dim": 64
+    },
+    "time_embedding_args": {
+      "_target_": "grand_canonical_generator.model.layers.embedding.TimeEmbedding",
+      "embedding_dim": 64,
+      "out_dim": 64
+    },
+    "node_count_embedding_args": {
+      "_target_": "grand_canonical_generator.model.layers.embedding.ExtrapolatableCountEmbedding",
+      "embedding_dim": 32,
+      "out_dim": 64,
+      "min_period": 16.0,
+      "max_period": 512.0,
+      "max_count": 160
+    },
+    "chemical_potential_embedding_args": null,
+    "ideal_gas_mu_intensity_skip": false,
+    "backbone_model_args": {
+      "_target_": "grand_canonical_generator.model.backbones.dit.DiTBackbone",
+      "_recursive_": false,
+      "d_input": 64,
+      "d_cond": 128,
+      "d_model": 32,
+      "out_node_nf": 16,
+      "num_layers": 1,
+      "nhead": 4,
+      "mlp_ratio": 4.0,
+      "periodic_box_size": [
+        3.970092535018921,
+        3.9457035064697266,
+        2.6536686420440674
+      ],
+      "use_absolute_position_embedding": true,
+      "position_output_mode": "equivariant_displacement",
+      "equivariant_output_pairs": "cutoff",
+      "use_geometry_attention_bias": false,
+      "radius_graph_cutoff": 1.2,
+      "num_radius_graph_updates": 1,
+      "smooth_radius_graph_cutoff": false,
+      "smooth_equivariant_output_cutoff": false,
+      "equivariant_output_aggregation": "sqrt_degree",
+      "equivariant_output_direction_epsilon": null,
+      "allow_geometry_blind_attention": false,
+      "adaln_norm_type": "layernorm",
+      "fuse_adaln_projections": true,
+      "rbf_embedding_args": {
+        "_target_": "grand_canonical_generator.model.layers.embedding.RandomFourierDistanceEmbedding",
+        "num_rbf": 128,
+        "rbf_dmax": 3.5,
+        "out_dim": 32,
+        "dropout": 0.0,
+        "trainable": false,
+        "num_features": 128,
+        "lengthscale": 0.15,
+        "trainable_scale": false,
+        "seed": 0
+      },
+      "position_embedding_args": {
+        "_target_": "grand_canonical_generator.model.layers.embedding.TorusFourierPositionEmbedding",
+        "box_size": [
+          3.970092535018921,
+          3.9457035064697266,
+          2.6536686420440674
+        ],
+        "max_freq": 16,
+        "out_dim": 32,
+        "dropout": 0.0
+      }
+    },
+    "heads_args": null,
+    "ins_head_args": null,
+    "reservoir_insertion_head_args": null,
+    "insertion_location_head_args": null,
+    "framework_gate_tanh": false,
+    "node_gate_init": 0.1,
+    "framework_context_args": {
+      "num_atom_types": 3,
+      "host_embedding_dim": 32,
+      "rbf_dim": 32,
+      "cutoff": 0.5948595605373941,
+      "radial_embedding": "rff",
+      "rff_num_features": 128,
+      "rff_lengthscale": 0.15,
+      "message_chunk_size": 262144
+    },
+    "state_condition_dim": 2,
+    "condition_on_pressure": false
+  },
+  "framework_positions": [
+    [
+      0.2,
+      0.0,
+      0.0
+    ],
+    [
+      -0.3,
+      0.1,
+      0.0
+    ],
+    [
+      1.9,
+      0.0,
+      0.0
+    ],
+    [
+      -1.9,
+      0.1,
+      0.0
+    ]
+  ],
+  "framework_types": [
+    1,
+    2,
+    1,
+    2
+  ],
+  "cases": [
+    {
+      "positions": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "time": 0.1,
+      "state_condition": [
+        -2.3025851,
+        0.0
+      ],
+      "expected": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "positions": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "time": 0.5,
+      "state_condition": [
+        -2.3025851,
+        0.0
+      ],
+      "expected": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "positions": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "time": 0.999,
+      "state_condition": [
+        -2.3025851,
+        0.0
+      ],
+      "expected": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "positions": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.25,
+          0.2,
+          0.0
+        ]
+      ],
+      "time": 0.1,
+      "state_condition": [
+        -2.3025851,
+        0.0
+      ],
+      "expected": [
+        [
+          0.2602415084838867,
+          0.20819321274757385,
+          0.0
+        ],
+        [
+          -0.010241508483886719,
+          -0.008193209767341614,
+          0.0
+        ]
+      ]
+    },
+    {
+      "positions": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.25,
+          0.2,
+          0.0
+        ]
+      ],
+      "time": 0.5,
+      "state_condition": [
+        -2.3025851,
+        0.0
+      ],
+      "expected": [
+        [
+          0.2602415084838867,
+          0.20819321274757385,
+          0.0
+        ],
+        [
+          -0.010241508483886719,
+          -0.008193209767341614,
+          0.0
+        ]
+      ]
+    },
+    {
+      "positions": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.25,
+          0.2,
+          0.0
+        ]
+      ],
+      "time": 0.999,
+      "state_condition": [
+        -2.3025851,
+        0.0
+      ],
+      "expected": [
+        [
+          0.2602415084838867,
+          0.20819321274757385,
+          0.0
+        ],
+        [
+          -0.010241508483886719,
+          -0.008193209767341614,
+          0.0
+        ]
+      ]
+    },
+    {
+      "positions": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.25,
+          0.2,
+          0.0
+        ],
+        [
+          -1.8,
+          0.0,
+          0.0
+        ]
+      ],
+      "time": 0.1,
+      "state_condition": [
+        -2.3025851,
+        0.0
+      ],
+      "expected": [
+        [
+          0.2602415084838867,
+          0.20819321274757385,
+          0.0
+        ],
+        [
+          -0.010241508483886719,
+          -0.008193209767341614,
+          0.0
+        ],
+        [
+          -1.7999999523162842,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "positions": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.25,
+          0.2,
+          0.0
+        ],
+        [
+          -1.8,
+          0.0,
+          0.0
+        ]
+      ],
+      "time": 0.5,
+      "state_condition": [
+        -2.3025851,
+        0.0
+      ],
+      "expected": [
+        [
+          0.2602415084838867,
+          0.20819321274757385,
+          0.0
+        ],
+        [
+          -0.010241508483886719,
+          -0.008193209767341614,
+          0.0
+        ],
+        [
+          -1.7999999523162842,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "positions": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.25,
+          0.2,
+          0.0
+        ],
+        [
+          -1.8,
+          0.0,
+          0.0
+        ]
+      ],
+      "time": 0.999,
+      "state_condition": [
+        -2.3025851,
+        0.0
+      ],
+      "expected": [
+        [
+          0.2602415084838867,
+          0.20819321274757385,
+          0.0
+        ],
+        [
+          -0.010241508483886719,
+          -0.008193209767341614,
+          0.0
+        ],
+        [
+          -1.7999999523162842,
+          0.0,
+          0.0
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+# @package _global_
+# LJ joint GCG: graph-level insertion with velocity coordinate prediction.
+defaults:
+  - /base: lj_edit_flow
+  - /task: joint
+  - _self_
+
+model:
+  insertion_params:
+    head_mode: insertion_cfm
+    insertion_intensity_mode: graph
+    graph_intensity_parameterization: schedule_time_base_intensity
+    coordinate_num_steps: 8
+    coordinate_parametrization: velocity
+  backbone:
+    use_absolute_position_embedding: false
+    position_output_mode: equivariant_displacement
+    equivariant_output_pairs: cutoff
+    radius_graph_cutoff: ${data.interaction_cutoff_model}
+    equivariant_output_aggregation: sum
+    rbf_embedding_args:
+      _target_: grand_canonical_generator.model.layers.embedding.RandomFourierDistanceEmbedding
+      num_features: 128
+      lengthscale: 0.15
+      out_dim: 32
+      dropout: 0.0
+      trainable_scale: false
+      seed: 0
+  module:
+    optimizer_config:
+      optimizer:
+        lr: 0.00025
+      aux_optimizer:
+        lr: 0.00125
+      emb_optimizer:
+        lr: 0.00125
+    loss_weights:
+      ins_intensity: 0.0
+      reservoir_ins_intensity: 0.0
+      ins_coordinate: 0.01
+      graph_ins_intensity: 0.15
+    model:
+      insertion_location_head_args: ${heads.insertion_coordinate_head}
+
+integrator:
+  integrator:
+    position_parameterization: velocity

@@ -1,0 +1,21 @@
+# @package data
+defaults:
+  - ideal_gas_mu_interpolation
+  - _self_
+
+# Draw log(lambda) uniformly over the full training interval. Validation remains
+# on the discrete anchor grid; held-out test activities remain lambda={6,12}.
+datamodule:
+  datasets:
+    train:
+      _target_: grand_canonical_generator.dataset.unconditional.ideal_gas.ContinuousActivityIdealGasDataset
+      vocab: ${data.vocab}
+      distributions: null
+      split: train
+      num_samples: 65536
+      seed: 20260720
+      log_activity_min: 0.0
+      log_activity_max: 2.772588722239781
+      max_particles: 160
+      coordinate_normalization: ${data.coordinate_normalization}
+      require_archive: false

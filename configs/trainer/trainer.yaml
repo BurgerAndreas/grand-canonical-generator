@@ -1,0 +1,38 @@
+## Put your trainer args here
+trainer:
+  deterministic: warn
+  devices: auto
+  accelerator: auto
+  #precision: 32
+  strategy: ddp_find_unused_parameters_false
+  precision: "bf16-mixed"
+  # Lightning treats null as 100 epochs. A large ceiling lets `max_steps`
+  # bind for step-budgeted launches.
+  max_epochs: 30000
+  # Null = unbound; step-budgeted LJ launches set this via train_recipe /
+  # launcher (`trainer.trainer.max_steps=...`).
+  max_steps: null
+  accumulate_grad_batches: 1 # Makes effective batch size = N * batch_size
+  # ``validation_step`` calls ``sample()``. Mid-fit generative eval is opt-in
+  # via ``trainer.enable_midfit_validation=true``.
+  num_sanity_val_steps: 0
+  # Keep norm clipping enabled for the LJ direct-GMM defaults.
+  gradient_clip_val: 1.0
+  gradient_clip_algorithm: norm
+
+  # val_check_interval: 3000
+  check_val_every_n_epoch: 1000
+ # profiler: simple
+
+  #limit_train_batches: 50
+  limit_val_batches: 0
+  limit_predict_batches: 4
+
+do_train: true
+do_validate: true
+do_predict: true
+enable_midfit_validation: false
+checkpoint_path: null
+# Initialize model parameters only, leaving optimizer, scheduler, epoch, and
+# global step fresh. Used by staged fine-tuning runs.
+weights_path: null

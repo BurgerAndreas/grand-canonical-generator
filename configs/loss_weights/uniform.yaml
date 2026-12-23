@@ -1,0 +1,12 @@
+# @package model.module.loss_weights
+# Unit weights for the listed coordinate and edit losses.
+# Experiment presets can select a different loss-weight configuration.
+# Run `python run.py trainer.do_calibrate_loss_weights=true` to estimate weights.
+do_sub_a: 1.0
+sub_a_class: 1.0
+do_del: 1.0
+ins_intensity: 1.0
+reservoir_ins_intensity: 1.0
+ins_head: 1.0
+x: 1.0
+c: 1.0

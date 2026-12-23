@@ -1,0 +1,11 @@
+# @package model.module.loss_weights
+# Uniform controlled-experiment weights plus the stochastic insertion-coordinate flow.
+do_sub_a: 1.0
+sub_a_class: 1.0
+do_del: 1.0
+ins_intensity: 1.0
+reservoir_ins_intensity: 1.0
+ins_head: 1.0
+ins_coordinate: 1.0
+x: 1.0
+c: 1.0

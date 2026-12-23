@@ -1,0 +1,9 @@
+# @package model.module.particle_number_model
+# Unstructured particle-number model: an MLP maps beta-mu to all particle-number logits.
+_target_: grand_canonical_generator.model.particle_number.UnconstrainedConditionalParticleNumberModel
+min_particle_number: 0
+max_particle_number: ${data.max_particles}
+hidden_dim: 64
+num_hidden_layers: 2
+condition_center: -3.1875
+condition_scale: 0.5

@@ -1,0 +1,3 @@
+# @package _global_
+# Placeholder so `train_recipe` can default to off in configs/default.yaml.
+# Enable the Slurm recipe with `train_recipe=lj_offline_step`.

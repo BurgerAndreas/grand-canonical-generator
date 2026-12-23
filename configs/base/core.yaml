@@ -1,0 +1,12 @@
+# @package _global_
+# Shared defaults for ideal-gas, Lennard-Jones, and MFI experiments.
+# Experiment presets select the system, task, model, and training settings.
+defaults:
+  - /heads: heads
+  - /model: dit
+  - /model_size: 8x512
+  - /schedule: smoothstep
+  - /trainer: trainer
+  - /callbacks: callbacks
+  - /logging: wandb_logger
+  - /integrator: integrator

@@ -1,0 +1,8 @@
+# @package _global_
+# Eight DiT blocks with width 512.
+model:
+  backbone:
+    d_model: 512
+    out_node_nf: 256
+    num_layers: 8
+    nhead: 16

@@ -1,0 +1,19 @@
+# @package interpolator
+# Interpolator for fixed-count coordinate flows.
+_target_: grand_canonical_generator.flow_matching.interpolation_atomic.Interpolator
+vocab: ${data.vocab}
+distributions: null
+n_atoms_strategy: ${task.n_atoms_strategy}
+optimal_transport: ${task.optimal_transport}
+move_noise_scale: ${task.move_noise_scale}
+move_noise_schedule: ${task.move_noise_schedule}
+move_velocity_parameterization: ${task.move_velocity_parameterization}
+ins_noise_scale: ${task.ins_noise_scale}
+pre_align_iters: 0
+c_move: 1.0
+c_sub: 0.0
+c_ins: 1.0e6
+c_del: 1.0e6
+del_schedule: ${schedule}
+ins_schedule: ${schedule}
+sub_schedule: ${schedule}

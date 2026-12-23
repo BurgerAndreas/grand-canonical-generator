@@ -1,0 +1,62 @@
+# @package data
+root_path: ${oc.env:PROJECT_ROOT}/data/grand_canonical_mfi_methane
+split_scheme: pressure_heldout_v2
+require_archive: true
+temperature_K: 298.0
+box_lengths_A: [40.044, 39.798, 26.766]
+coordinate_std: 10.086414337158203
+periodic_box_size: [3.970092535018921, 3.9457035064697266, 2.6536686420440674]
+max_particles: 160
+use_pbc: true
+allow_charged: false
+prior_coordinate_family: uniform
+
+prior_coupling: sampled
+
+preprocessing:
+  _target_: grand_canonical_generator.dataset.conditional.mfi_methane.MfiMethanePreprocessing
+  root: ${data.root_path}
+  split_scheme: ${data.split_scheme}
+  max_particles: ${data.max_particles}
+  prior_coordinate_family: ${data.prior_coordinate_family}
+  use_pbc: ${data.use_pbc}
+
+vocab: null
+
+datamodule:
+  _target_: grand_canonical_generator.dataset.conditional.mfi_methane_datamodule.MfiMethaneLightningDataModule
+  vocab: ${data.vocab}
+  distributions: null
+  representation: ${representation}
+  datasets:
+    train:
+      _target_: grand_canonical_generator.dataset.conditional.mfi_methane.MfiMethaneFlowDataset
+      root: ${data.root_path}
+      split_scheme: ${data.split_scheme}
+    val:
+      - _target_: grand_canonical_generator.dataset.conditional.mfi_methane.MfiMethaneFlowDataset
+        root: ${data.root_path}
+        split_scheme: ${data.split_scheme}
+    test:
+      - _target_: grand_canonical_generator.dataset.conditional.mfi_methane.MfiMethaneFlowDataset
+        root: ${data.root_path}
+        split_scheme: ${data.split_scheme}
+  interpolator: ${interpolator}
+  rotate: false
+  n_augmentations: 1
+  augmentation_mode: none
+  num_workers:
+    train: 8
+    val: 8
+    test: 8
+  prefetch_factor: 4
+  batch_size:
+    train: 128
+    val: 128
+    test: 128
+  balance_batch_counts: true
+  count_balance_buckets: 8
+  n_atoms_strategy: ${task.n_atoms_strategy}
+  optimal_transport: ${task.optimal_transport}
+  prior_coupling: ${data.prior_coupling}
+  time_dist: ${model.module.time_dist}

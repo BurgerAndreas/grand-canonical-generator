@@ -1,0 +1,9 @@
+# @package model.module.particle_number_model
+_target_: grand_canonical_generator.model.particle_number.MLPCanonicalLogitParticleNumberModel
+min_particle_number: 0
+max_particle_number: ${data.max_particles}
+hidden_dim: 64
+num_hidden_layers: 2
+include_factorial: false
+reference_log_volume: 0.0
+zero_initialize_output: true

@@ -1,0 +1,13 @@
+# @package _global_
+# LJ morph: per-node insertion with endpoint coordinate prediction.
+defaults:
+  - /base: lj_edit_flow
+  - /task: morph
+  - _self_
+
+model:
+  insertion_params:
+    head_mode: unimodal
+    mean_param: mlp
+    insertion_intensity_mode: per_node
+    graph_intensity_parameterization: pending_count

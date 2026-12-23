@@ -1,0 +1,67 @@
+# @package _global_
+# Factorized model used in the ideal-gas ablation.
+defaults:
+  - lj_factorized
+  - override /system: ideal_gas_mu_continuous
+  - override /embeddings: ideal_gas
+  - _self_
+
+data:
+  max_particles: 160
+  use_pbc: true
+  prior_coordinate_family: uniform
+  datamodule:
+    augmentation_mode: cubic_translation
+    batch_size:
+      train: 1024
+      val: 1024
+      test: 1024
+    datasets:
+      train:
+        max_particles: ${data.max_particles}
+
+trainer:
+  trainer:
+    devices: 1
+    strategy: auto
+    check_val_every_n_epoch: 100000
+
+model:
+  insertion_params:
+    head_mode: insertion_cfm
+    insertion_intensity_mode: graph
+    graph_intensity_parameterization: schedule_time_base_intensity
+  backbone:
+    periodic_box_size: ${data.periodic_box_size}
+    use_absolute_position_embedding: false
+    position_output_mode: equivariant_displacement
+    equivariant_output_pairs: all_pairs
+    smooth_equivariant_output_cutoff: false
+    equivariant_output_aggregation: sqrt_degree
+    use_geometry_attention_bias: false
+    radius_graph_cutoff: null
+    num_radius_graph_updates: 0
+    allow_geometry_blind_attention: true
+    rbf_embedding_args:
+      _target_: grand_canonical_generator.model.layers.embedding.RandomFourierDistanceEmbedding
+      num_features: 128
+      lengthscale: 0.15
+      out_dim: 32
+      dropout: 0.0
+      trainable_scale: false
+      seed: 0
+  module:
+    periodic_position_loss: true
+
+    optimizer_config:
+      optimizer:
+        lr: 1.0e-3
+      aux_optimizer:
+        lr: 5.0e-3
+      emb_optimizer:
+        lr: 5.0e-3
+
+integrator:
+  integrator:
+    num_integration_steps: 200
+    position_parameterization: velocity

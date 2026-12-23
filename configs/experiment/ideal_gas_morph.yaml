@@ -1,0 +1,39 @@
+# @package _global_
+# Morph model used in the ideal-gas ablation.
+defaults:
+  - lj_morph
+  - override /task: ideal_gas_morph
+  - override /system: ideal_gas_mu_continuous
+  - override /embeddings: ideal_gas
+  - _self_
+
+data:
+  max_particles: 160
+  use_pbc: false
+  prior_coordinate_family: gaussian
+  datamodule:
+    augmentation_mode: none
+    datasets:
+      train:
+        max_particles: ${data.max_particles}
+    batch_size:
+      train: 1024
+      val: 1024
+      test: 1024
+
+trainer:
+  trainer:
+    devices: 1
+    strategy: auto
+    check_val_every_n_epoch: 100000
+
+model:
+  backbone:
+    periodic_box_size: null
+    use_reservoir_token: false
+  module:
+    periodic_position_loss: false
+    loss_weights:
+      reservoir_ins_intensity: 0.0
+    model:
+      reservoir_insertion_head_args: null

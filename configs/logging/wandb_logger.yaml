@@ -1,0 +1,7 @@
+# W&B is opt-in. With this disabled, training writes ordinary Lightning metrics
+# below metrics/ in the Hydra run directory, separated by Slurm continuation.
+enabled: false
+project: grand-canonical-generator-${hydra:runtime.choices.system}
+name: ${oc.env:GRAND_CANONICAL_GENERATOR_RUN_ID,base}
+save_dir: .
+offline: false

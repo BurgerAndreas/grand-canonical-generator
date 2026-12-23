@@ -1,0 +1,30 @@
+# @package _global_
+# Final LJ factorized GCG with an unconstrained particle-number MLP.
+defaults:
+  - lj_factorized
+  - override /particle_number: mlp_unconstrained
+  - _self_
+
+data:
+  max_particles: 160
+
+model:
+  backbone:
+    num_radius_graph_updates: 0
+  insertion_params:
+    head_mode: insertion_cfm
+    insertion_intensity_mode: graph
+    graph_intensity_parameterization: schedule_time_base_intensity
+  module:
+    optimizer_config:
+      optimizer:
+        lr: 2.0e-3
+      aux_optimizer:
+        lr: 5.0e-3
+      emb_optimizer:
+        lr: 5.0e-3
+
+
+integrator:
+  integrator:
+    position_parameterization: velocity

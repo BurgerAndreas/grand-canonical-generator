@@ -1,0 +1,8 @@
+# @package task
+# Fixed-count coordinate flow for methane adsorption.
+n_atoms_strategy: fixed
+optimal_transport: independent
+ins_noise_scale: 0.0
+move_noise_scale: 0.0
+move_noise_schedule: quadratic_peak
+move_velocity_parameterization: pathwise

@@ -1,0 +1,9 @@
+# @package model.module.particle_number_model
+# MLP correction to the ideal-gas reference, including the explicit factorial.
+defaults:
+  - mlp_factorial
+  - _self_
+
+# Supply the reference in the same volume convention as beta_mu.
+# The LJ experiment supplies log(6.5^3), using physical reduced coordinates.
+reference_log_volume: ???

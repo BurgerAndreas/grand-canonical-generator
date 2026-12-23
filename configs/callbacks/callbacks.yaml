@@ -1,0 +1,30 @@
+# @package _global_
+
+## Put your callback args here
+callbacks:
+  monitor_metric: val/batch/pair_dist_l1
+  monitor_metric_mode: min
+
+  # Sparse, flush-on-write status for redirected Slurm logs.  The wall-clock
+  # heartbeat also exposes first-batch dataloader stalls.
+  progress:
+    interval_seconds: 60
+    every_n_steps: 500
+
+  # Keep one newest training state across all checkpoint directories.
+  # Each successful save removes older and equal-step duplicate checkpoints.
+  model_checkpoints:
+    dirpath: best_checkpoint
+    save_top_k: 1
+    save_last: False
+    keep_latest_checkpoint_only: True
+    verbose: False
+
+  every_n_epochs_checkpoint:
+    dirpath: every_n_epochs
+    every_n_epochs: 1
+    save_top_k: 1
+    save_last: False
+    keep_latest_checkpoint_only: True
+    verbose: False
+    save_on_train_epoch_end: True # Force per-train-epoch firing

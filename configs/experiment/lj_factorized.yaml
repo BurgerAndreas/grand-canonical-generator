@@ -1,0 +1,78 @@
+# @package _global_
+# Factorized LJ particle-number model with an explicit factorial term and a smooth equivariant output cutoff.
+defaults:
+  - /base: core
+  - /system: lj_mu_grid_feasst
+  - /task: factorized
+  - /interpolator: fixed
+  - /embeddings: lj_small
+  - /particle_number: mlp_factorial
+  - override /model: dit_v2_factorized
+  - override /model_size: 8x512
+  - _self_
+
+representation: pointcloud
+
+data:
+  max_particles: 160
+  datamodule:
+    rotate: false
+    n_augmentations: 1
+    augmentation_mode: cubic_translation
+
+model:
+  backbone:
+    d_cond: ${oc.eval:"${embeddings.time_embedding.out_dim} + ${embeddings.node_count_embedding.out_dim}"}
+    periodic_box_size: ${data.periodic_box_size}
+    use_absolute_position_embedding: false
+    position_output_mode: equivariant_displacement
+    equivariant_output_pairs: cutoff
+    smooth_equivariant_output_cutoff: true
+    equivariant_output_cutoff_width: null
+    use_geometry_attention_bias: true
+    geometry_attention_bias_stride: 2
+    radius_graph_cutoff: ${data.interaction_cutoff_model}
+    num_radius_graph_updates: 0
+    equivariant_output_aggregation: sum
+    allow_geometry_blind_attention: false
+    rbf_embedding_args:
+      _target_: grand_canonical_generator.model.layers.embedding.RandomFourierDistanceEmbedding
+      num_features: 128
+      lengthscale: 0.15
+      out_dim: 32
+      dropout: 0.0
+      trainable_scale: false
+      seed: 0
+  insertion_params:
+    head_mode: insertion_cfm
+    insertion_intensity_mode: graph
+    graph_intensity_parameterization: schedule_time_base_intensity
+  module:
+    model:
+      chemical_potential_embedding_args: null
+      heads_args: null
+      ins_head_args: null
+      reservoir_insertion_head_args: null
+      insertion_location_head_args: null
+    particle_number_loss_weight: 1.0
+
+    periodic_position_loss: true
+    optimizer_config:
+      optimizer:
+        lr: 1.0e-3
+      aux_optimizer:
+        lr: 5.0e-3
+      emb_optimizer:
+        lr: 5.0e-3
+
+trainer:
+  do_validate: false
+  do_predict: false
+  enable_midfit_validation: false
+  trainer:
+    max_steps: 60000
+
+integrator:
+  integrator:
+    num_integration_steps: 200
+    position_parameterization: velocity

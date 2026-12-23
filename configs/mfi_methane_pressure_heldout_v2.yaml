@@ -1,0 +1,12 @@
+# Pressure-held-out v2 benchmark for rigid MFI methane GCMC.
+name: pressure_heldout_v2
+source_dataset: data/grand_canonical_mfi_methane
+temperature_K: 298.0
+source_chain_split_policy: train_chains_only_then_all_heldout_chains
+train_pressures_bar: [0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 70.0]
+validation_pressures_bar: [50.0]
+test_pressures_bar: [100.0]
+notes: >-
+  Train uses original train chains (0-11) at train pressures. Validation uses
+  every independent chain at 50 bar. Test uses every independent chain at
+  100 bar. No pressure value is shared across splits.

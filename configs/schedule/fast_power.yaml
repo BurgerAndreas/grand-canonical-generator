@@ -1,0 +1,3 @@
+# Default kappa schedule: FastPowerSchedule with beta=2.5
+_target_: grand_canonical_generator.flow_matching.schedules.FastPowerSchedule
+beta: 2.0

@@ -1,0 +1,8 @@
+# @package task
+# Fixed-count coordinate flow.
+n_atoms_strategy: fixed
+optimal_transport: periodic_ot
+ins_noise_scale: 0.25
+move_noise_scale: 0.0
+move_noise_schedule: constant
+move_velocity_parameterization: pathwise

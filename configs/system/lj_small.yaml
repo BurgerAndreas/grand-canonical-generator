@@ -1,0 +1,109 @@
+# @package data
+root_path: ${oc.env:PROJECT_ROOT}/data/grand_canonical_lj
+raw_root: ${data.root_path}/feasst_small_v1
+archive_root: ${data.root_path}/materialized/feasst_small_v1
+protocol_path: ${data.raw_root}/protocol.json
+require_archive: true
+
+# Frozen single-state FEASST small-system LJ fluid.
+box_length: 6.5
+lj_sigma: 1.0
+lj_epsilon: 1.0
+lj_cutoff: 3.0
+# Conservative lower support boundary observed in equilibrated training data.
+# Unlike the diagnostic energy clipping, this is used to reject invalid
+# insertion proposals, not to alter their reported energy.
+# Conservative empirical lower-tail boundary: only 1.9e-4 of FEASST test pairs
+# lie below 0.95 sigma, while admitting shorter proposals destabilizes energy.
+minimum_distance_reduced: 0.95
+# Optional exclusion radius for the fixed-N coordinate-flow source. Zero keeps
+# the exact uniform location source; positive values use periodic rejection
+# sampling and are intended as a structured-prior ablation.
+# Fixed-N coordinate-flow source family on the periodic cell.
+# Supported sources are ``uniform``, ``gaussian``, and ``mog``.
+prior_coordinate_family: uniform
+temperature_reduced: 1.5
+beta_reduced: 0.6666666666666666
+chemical_potential_reduced: -4.125
+beta_chemical_potential: -2.75
+max_particles: 160
+use_pbc: true
+# Same normalization as the ideal-gas torus: divide physical coords by L/sqrt(12).
+periodic_box_size: 3.4641016151377544
+# Interaction-local insertion CFM cutoff in model coordinates: rc * (L_model / L_phys).
+interaction_cutoff_model: ${oc.eval:"${data.lj_cutoff} * ${data.periodic_box_size} / ${data.box_length}"}
+
+source_empty_probability: 0.10
+source_fixed_n: 28
+# Coupling between source and target particles. Use explicit names:
+# ``periodic_ot`` is minimum-image Hungarian OT; ``independent`` is a random
+# permutation coupling. The legacy bare name ``periodic`` remains an alias.
+# ``pathwise`` is the exact derivative of the sampled bridge path and preserves
+# the ODE marginals. ``denoiser`` is adjoint sampling's (x1 - x_t)/(1-t) target,
+# whose noise coefficient is negative at every t.
+allow_charged: false
+
+preprocessing:
+  _target_: grand_canonical_generator.dataset.unconditional.lennard_jones.LennardJonesPreprocessing
+  box_length: ${data.box_length}
+  max_particles: ${data.max_particles}
+  source_empty_probability: ${data.source_empty_probability}
+  source_fixed_n: ${data.source_fixed_n}
+  use_pbc: ${data.use_pbc}
+  beta_chemical_potential: ${data.beta_chemical_potential}
+  minimum_distance_reduced: ${data.minimum_distance_reduced}
+  prior_coordinate_family: ${data.prior_coordinate_family}
+  archive_root: ${data.archive_root}
+
+# Both insertion-coordinate mechanisms use the physical interaction range.
+# This is dataset metadata, not an LJ energy term, and maps directly to local
+# neighborhoods/cutoffs in later molecular systems.
+
+vocab: null
+
+datamodule:
+  _target_: grand_canonical_generator.dataset.core.lightning_datamodule.LightningDataModule
+  vocab: ${data.vocab}
+  distributions: null
+  representation: ${representation}
+  datasets:
+    train:
+      _target_: grand_canonical_generator.dataset.unconditional.lennard_jones.PeriodicLennardJonesDataset
+      vocab: ${data.vocab}
+      distributions: null
+      split: train
+      archive_root: ${data.archive_root}
+      beta_chemical_potential: ${data.beta_chemical_potential}
+      require_archive: ${data.require_archive}
+    val:
+      - _target_: grand_canonical_generator.dataset.unconditional.lennard_jones.PeriodicLennardJonesDataset
+        vocab: ${data.vocab}
+        distributions: null
+        split: val
+        archive_root: ${data.archive_root}
+        beta_chemical_potential: ${data.beta_chemical_potential}
+        require_archive: ${data.require_archive}
+    test:
+      - _target_: grand_canonical_generator.dataset.unconditional.lennard_jones.PeriodicLennardJonesDataset
+        vocab: ${data.vocab}
+        distributions: null
+        split: test
+        archive_root: ${data.archive_root}
+        beta_chemical_potential: ${data.beta_chemical_potential}
+        require_archive: ${data.require_archive}
+  interpolator: ${interpolator}
+  rotate: false
+  n_augmentations: 1
+  augmentation_mode: none
+  num_workers:
+    train: 8
+    val: 8
+    test: 8
+  prefetch_factor: 1
+  batch_size:
+    train: 1024
+    val: 1024
+    test: 1024
+  n_atoms_strategy: ${task.n_atoms_strategy}
+  optimal_transport: ${task.optimal_transport}
+  time_dist: ${model.module.time_dist}

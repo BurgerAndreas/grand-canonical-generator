@@ -1,0 +1,12 @@
+# @package _global_
+# Recorded LJ MLP ablation with the physical ideal-gas volume reference.
+defaults:
+  - lj_factorized
+  - override /particle_number: mlp_ideal_gas_reference
+  - _self_
+
+model:
+  module:
+    particle_number_model:
+      # Paper value: log(6.5^3). This is not the normalized model-box volume.
+      reference_log_volume: 5.6154065307

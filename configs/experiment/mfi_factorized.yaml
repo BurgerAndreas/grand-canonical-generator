@@ -1,0 +1,74 @@
+# @package _global_
+# Final factorized GCG model for methane adsorption in MFI.
+defaults:
+  - /base: core
+  - /system: mfi_methane
+  - /task: mfi_factorized
+  - /interpolator: fixed
+  - /embeddings: mfi_methane
+  - /particle_number: mlp_factorial
+  - override /model: dit_gc_mfi_factorized
+  - override /model_size: 8x768
+  - _self_
+
+representation: pointcloud
+
+data:
+  split_scheme: pressure_heldout_v2
+  max_particles: 160
+  datamodule:
+    batch_size:
+      train: 128
+      val: 128
+      test: 128
+
+trainer:
+  do_train: true
+  do_validate: false
+  do_predict: false
+  trainer:
+    max_epochs: 30000
+    max_steps: 200000
+    check_val_every_n_epoch: 100000
+    precision: "bf16-mixed"
+    devices: 1
+    strategy: auto
+    limit_val_batches: 0
+    gradient_clip_val: 10.0
+    gradient_clip_algorithm: norm
+
+callbacks:
+  step_checkpoint:
+    dirpath: step_checkpoints
+    every_n_train_steps: 500
+    monitor: step
+    mode: max
+    signal_checkpoint: true
+    save_top_k: 1
+    save_last: false
+    keep_latest_checkpoint_only: true
+    verbose: false
+
+logging:
+  project: grand-canonical-generator-mfi-methane
+  enabled: false
+  offline: true
+
+model:
+  module:
+    periodic_position_loss: true
+
+    optimizer_config:
+      optimizer:
+        lr: 7.0e-4
+      aux_optimizer:
+        lr: 3.5e-3
+      emb_optimizer:
+        lr: 3.5e-3
+    enable_ema: false
+    use_ema_for_eval: false
+
+integrator:
+  integrator:
+    position_parameterization: endpoint
+    num_integration_steps: 100

@@ -1,0 +1,10 @@
+# @package task
+# Grand-canonical morph model.
+n_atoms_strategy: uniform
+optimal_transport: periodic_ot
+ins_noise_scale: 0.25
+move_noise_scale: 0.20
+move_noise_schedule: constant
+move_noise_peak_time: 0.25
+move_noise_rise_power: 2.0
+move_velocity_parameterization: denoiser

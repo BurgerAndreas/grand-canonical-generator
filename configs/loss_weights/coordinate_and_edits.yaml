@@ -1,0 +1,10 @@
+# @package model.module.loss_weights
+# Coordinate and discrete-edit loss weights for the base DiT configuration.
+do_sub_a: 0.2
+sub_a_class: 0.03
+do_del: 0.4
+ins_intensity: 0.15
+reservoir_ins_intensity: 0.15
+ins_head: 0.01
+x: 2.0
+c: 0.5

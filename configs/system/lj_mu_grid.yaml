@@ -1,0 +1,67 @@
+# @package data
+defaults:
+  - lj_small
+  - _self_
+
+archive_root: ${data.root_path}/materialized/feasst_small_mu_grid_v1
+protocol_path: ${data.root_path}/feasst_small_mu_grid_v1/protocol.json
+state_tags: [m5p625, m4p875, m4p5, m4p125]
+beta_chemical_potentials: [-3.75, -3.25, -3.0, -2.75]
+
+preprocessing:
+  _target_: grand_canonical_generator.dataset.unconditional.lennard_jones.MultiChemicalPotentialLennardJonesPreprocessing
+  archive_root: ${data.archive_root}
+  state_tags: ${data.state_tags}
+  box_length: ${data.box_length}
+  max_particles: ${data.max_particles}
+  use_pbc: ${data.use_pbc}
+  minimum_distance_reduced: ${data.minimum_distance_reduced}
+  prior_coordinate_family: ${data.prior_coordinate_family}
+
+datamodule:
+  # The LJ interpolation path is CPU-heavy; keep the GPU fed with a small
+  # worker pool. 1024 is the selected production batch size for LJ runs.
+  num_workers:
+    train: 8
+    val: 8
+    test: 8
+  prefetch_factor: 1
+  batch_size:
+    train: 1024
+    val: 1024
+    test: 1024
+  datasets:
+    train:
+      _target_: grand_canonical_generator.dataset.unconditional.lennard_jones.MixedChemicalPotentialLennardJonesDataset
+      vocab: ${data.vocab}
+      distributions: null
+      archive_root: ${data.archive_root}
+      state_tags: ${data.state_tags}
+      split: train
+      require_archive: ${data.require_archive}
+      # Archives are immutable flat tensor stores; return views and reuse static
+      # LJ metadata rather than copying/allocating them for every sample.
+      copy_archive_tensors: false
+    val:
+      - _target_: grand_canonical_generator.dataset.unconditional.lennard_jones.MixedChemicalPotentialLennardJonesDataset
+        vocab: ${data.vocab}
+        distributions: null
+        archive_root: ${data.archive_root}
+        state_tags: ${data.state_tags}
+        split: val
+        archive_split: val
+        require_archive: ${data.require_archive}
+        copy_archive_tensors: false
+    # Held-out FEASST chains are intentionally not used for training or model
+    # selection. Until those chains are materialized, keep Hydra's test path
+    # executable against validation data; final reporting must use test chains.
+    test:
+      - _target_: grand_canonical_generator.dataset.unconditional.lennard_jones.MixedChemicalPotentialLennardJonesDataset
+        vocab: ${data.vocab}
+        distributions: null
+        archive_root: ${data.archive_root}
+        state_tags: ${data.state_tags}
+        split: val
+        archive_split: val
+        require_archive: ${data.require_archive}
+        copy_archive_tensors: false

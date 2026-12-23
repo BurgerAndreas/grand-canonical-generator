@@ -1,0 +1,4 @@
+# @package model.module.loss_weights
+# Coordinate-flow loss for factorized models.
+# The particle-count loss uses model.module.particle_number_loss_weight separately.
+x: 2.0

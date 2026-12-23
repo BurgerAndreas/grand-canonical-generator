@@ -1,0 +1,244 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+third_party/
+.protoms-mpi/
+.tmp/
+
+papers/
+papers_backup/
+paper/
+draft/
+iclr2027/
+
+# PyInstaller
+#  Usually these files are written by a python script from a template
+#  before PyInstaller builds the exe, so as to inject date/other infos into it.
+*.manifest
+*.spec
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+
+# Translations
+*.mo
+*.pot
+
+# Django stuff:
+*.log
+*.err
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+
+# Flask stuff:
+instance/
+.webassets-cache
+
+# Scrapy stuff:
+.scrapy
+
+# Sphinx documentation
+docs/_build/
+
+# PyBuilder
+target/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# IPython
+profile_default/
+ipython_config.py
+
+# pyenv
+.python-version
+
+# pipenv
+#   According to pypa/pipenv#598, it is recommended to include Pipfile.lock in version control.
+#   However, in case of collaboration, if having platform-specific dependencies or dependencies
+#   having no cross-platform support, pipenv may install dependencies that don't work, or not
+#   install all needed dependencies.
+#Pipfile.lock
+
+# PEP 582; used by e.g. github.com/David-OConnor/pyflow
+__pypackages__/
+
+# Celery stuff
+celerybeat-schedule
+celerybeat.pid
+
+# SageMath parsed files
+*.sage.py
+
+# Environments
+.venv
+.venv-grand
+.venv-grand-paper
+.venv-protoms
+.protoms
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+*.zip
+
+# Spyder project settings
+.spyderproject
+.spyproject
+
+# Rope project settings
+.ropeproject
+
+# mkdocs documentation
+/site
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Pyre type checker
+.pyre/
+
+### VisualStudioCode
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+**/.vscode
+
+# Cursor project-local metadata
+.cursor/
+
+# JetBrains
+.idea/
+
+# Data & Models
+*.pdf
+*.svg
+*.gif
+*.mp4
+*.jpg
+*.png
+!docs/figures/dit_zero_particle_mu_conditioning.svg
+!docs/figures/lj_dit_v2_*.svg
+*.pt
+*.sdf
+*.xyz
+*.cube
+*.h5
+*.tar
+*.tar.gz
+# *.tex
+*.csv
+*.json
+# Lightning-Hydra-Template
+configs/local/default.yaml
+#/data/
+/logs/
+.env
+
+# Aim logging
+.aim
+
+*.DS_Store
+
+outputs/
+logs/
+
+/data/
+
+slurm-*.out
+core.*
+
+notebooks/
+
+#RL
+.pretrained_model/
+wandb/
+.rl_ckpts/
+*.pt
+slurm_logs/
+diagnostics/
+src/grand_canonical_generator/rl/notes/
+
+# All RL experiment scratch (scripts, notebooks, run artifacts) stays local-only.
+src/grand_canonical_generator/rl/experiments/
+eval_outputs/
+.codex
+bench_outputs/
+
+every_n_epochs/
+
+submission_scripts/
+
+# Tangential idea drafts / early-stage prototypes (local-only scratch)
+prototypes/
+
+# Auto-appended experiment registry (high-churn machine log). The committed
+# human-facing index is EXPERIMENTS.md at the repo root.
+experiments/registry.tsv
+experiments/registry.tsv.lock
+third_party/grand-canonical-generator-upstream/
+
+# Keep the Slurm log parent present for sbatch output paths.
+# !outputs/
+# outputs/*
+# !outputs/slurm_logs/
+# !outputs/slurm_logs/.gitkeep
+
+!docs/figures/*.pdf
+# Configuration files are not crash dumps.
+!configs/base/core.yaml
+
+# Small, reviewed numerical references for architecture regression tests.
+!tests/fixtures/*.json
+
+# Keep the tested Python version with the project.
+!.python-version

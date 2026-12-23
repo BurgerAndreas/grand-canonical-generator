@@ -1,0 +1,65 @@
+defaults:
+  - dit_factorized
+  - _self_
+
+# MFI's segmented graph reductions are faster with the fixed-order Triton
+# implementation. This affects graph aggregation only; training continues to
+# use its configured attention backend.
+deterministic_graph_reductions: true
+
+module:
+  model:
+    _target_: grand_canonical_generator.model.backbones.mfi_dit.MfiConditionalDiTBackboneWithHeads
+    _recursive_: false
+    atom_type_embedding_args: ${embeddings.atom_type_embedding}
+    time_embedding_args: ${embeddings.time_embedding}
+    node_count_embedding_args: ${embeddings.node_count_embedding}
+    chemical_potential_embedding_args: null
+    backbone_model_args: ${model.backbone}
+    heads_args: null
+    ins_head_args: null
+    reservoir_insertion_head_args: null
+    insertion_location_head_args: null
+    framework_gate_tanh: false
+    node_gate_init: 0.1
+    framework_context_args:
+      num_atom_types: ${len:${data.vocab.atom_tokens}}
+      host_embedding_dim: 32
+      rbf_dim: 32
+      cutoff: ${oc.eval:"6.0 / ${data.coordinate_std}"}
+      radial_embedding: rff
+      rff_num_features: 128
+      rff_lengthscale: 0.15
+      message_chunk_size: 262144
+    state_condition_dim: 2
+    condition_on_pressure: false
+  particle_number_loss_weight: 1.0
+  sanitize_nonfinite_loss: false
+
+backbone:
+  d_cond: ${oc.eval:"${embeddings.time_embedding.out_dim} + ${embeddings.node_count_embedding.out_dim}"}
+  periodic_box_size: ${data.periodic_box_size}
+  use_absolute_position_embedding: true
+  position_embedding_args:
+    _target_: grand_canonical_generator.model.layers.embedding.TorusFourierPositionEmbedding
+    box_size: ${data.periodic_box_size}
+    max_freq: 16
+    out_dim: ${model.backbone.d_model}
+    dropout: 0.0
+  position_output_mode: equivariant_displacement
+  equivariant_output_pairs: cutoff
+  # Preserve the paper coordinate field. General finite-cutoff models default to smooth.
+  smooth_equivariant_output_cutoff: false
+  use_geometry_attention_bias: false
+  radius_graph_cutoff: 1.2
+  num_radius_graph_updates: 1
+  equivariant_output_aggregation: sqrt_degree
+  allow_geometry_blind_attention: false
+  rbf_embedding_args:
+    _target_: grand_canonical_generator.model.layers.embedding.RandomFourierDistanceEmbedding
+    num_features: 128
+    lengthscale: 0.15
+    out_dim: 32
+    dropout: 0.0
+    trainable_scale: false
+    seed: 0

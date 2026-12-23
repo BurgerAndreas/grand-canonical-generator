@@ -1,0 +1,91 @@
+# Trainer config for the offline tooling: loss-weight calibration, LR tuning,
+# and kappa-schedule ablation. Inherits the base trainer args and only ADDS the
+# tooling knobs, so the production `trainer.yaml` stays clean. Select it on the
+# tooling runs with `trainer=tuning` (the normal training runs keep `trainer`).
+#
+# The run.py entrypoints read every knob below via `cfg.trainer.get(<k>, <default>)`,
+# so these are the single source of truth for the tooling defaults.
+defaults:
+  - trainer    # base pl.Trainer args + do_train/validate/predict + checkpoint_path
+  - _self_
+
+# ── Loss-weight calibration ──────────────────────────────────────────────────
+# Run a short dry pass that derives balance-only (geom-mean=1) loss weights and
+# writes loss_weights_calibrated.yaml. When true, train/validate/predict are
+# skipped.
+do_calibrate_loss_weights: false
+# Calibration is a *snapshot at initialization*, just a less noisy one: a small
+# smoothing window over the init-state losses (a handful, ~10-50). With
+# calibrate_freeze_model=true the model is held at init (LR=0) so every probe
+# batch is an unbiased init-state sample and more steps only reduce noise. Don't
+# run a long *training* window — faster-dropping terms would average smaller
+# purely because they trained more, biasing the weights.
+calibrate_steps: 20
+calibrate_freeze_model: true
+# Probe used to derive the weights:
+#   "loss"      -> per-term loss magnitudes (cheap, one backward/step). Start here.
+#   "grad_norm" -> per-term gradient norms (one extra backward per loss term).
+# The calibrated weights are ratios only; the learning rate owns step size and
+# gradient_clip_val stays a pure spike catch (run the LR tuner after freezing
+# the weights).
+calibrate_mode: loss
+
+# ── Manual log-grid LR sweep (Muon + auxiliary-AdamW) ────────────────────────
+# Run AFTER freezing calibrated loss weights. Short trials with W&B disabled;
+# writes lr_tuned.yaml. When true, train/validate/predict are skipped.
+do_tune_lr: false
+tune_lr_steps: 300
+tune_lr_metric: loss/train
+tune_lr_tail: 50
+tune_lr_seed: 0
+# Muon (matrix) LR grid — the primary knob. This is the *initial* grid; it
+# auto-expands past whichever edge holds the best score. null -> [0.25,0.5,1,2,4]
+# x the currently-configured Muon LR.
+tune_muon_lr_grid: null
+# AdamW (aux) LR grid — secondary refine stage, run with the best Muon LR pinned.
+# Also the *initial* grid for adaptive expansion. null -> skip the refine stage
+# and keep the configured aux LR.
+tune_aux_lr_grid: null
+# Max adaptive widenings per axis. Each widening adds one geometric step past the
+# live edge(s); expansion stops early once the optimum is interior or diverges.
+tune_lr_max_expansions: 4
+
+# ── Kappa-schedule ablation ──────────────────────────────────────────────────
+# Train one short arm per candidate schedule and compare how fast the loss drops
+# (ins/del/sub jump processes — NOT the integration schedule). Run with
+# calibrated weights + tuned LRs already set. When true, train/validate/predict
+# are skipped.
+do_ablate_schedules: false
+ablate_schedule_steps: 2000
+# Arms come from (priority order): ablate_arms_file (a YAML with an `arms:` list,
+# allowing per-target / parameter-swept arms), else inline ablate_arms, else the
+# named-schedule fallback below (ablate_schedules applied uniformly to targets).
+ablate_arms_file: null
+ablate_arms: null
+# Fallback: schedule-group option names (configs/schedule/<name>.yaml) applied
+# uniformly to the jump kappa targets.
+ablate_schedules: [smoothstep, fast_power, linear, cubic, beta]
+ablate_schedule_targets: [del_schedule, ins_schedule, sub_schedule]
+# Primary loss metric tracked per arm. NOTE the loss is confounded across
+# schedules (an early schedule samples mostly-resolved states -> lower insertion
+# loss regardless of merit), so prefer generation-quality ranking below.
+ablate_metric: loss/total
+ablate_tail: 100
+ablate_seed: 0
+# Fine-tune-from-checkpoint mode: load these trained weights, then fine-tune each
+# arm with its schedule (instead of training from init). Makes generation
+# eval meaningful. null -> from-init.
+ablate_ckpt_path: null
+# After each arm's (fine-tune) run, sample + score on the val set with that arm's
+# schedule and rank arms by a generation metric (schedule-independent, the
+# trustworthy comparison) rather than the confounded loss.
+ablate_eval_generation: false
+ablate_eval_metric: val/validity
+ablate_eval_higher_better: true
+# Process-per-arm execution (robust against LMDB-reopen / teardown across arms):
+# run ONE arm per process (ablate_arm_index >= 0), writing arm_<i>.json into
+# ablate_parts_dir; the submission script then aggregates with
+# grand_canonical_generator.utils.schedule_ablation.aggregate_ablation_parts. -1 -> run all arms
+# in one process (fine for from-init runs that don't validate).
+ablate_arm_index: -1
+ablate_parts_dir: null

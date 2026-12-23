@@ -1,0 +1,48 @@
+# @package data
+defaults:
+  - ideal_gas
+  - _self_
+
+# Equal-weight training mixture. Each graph carries mu_tilde=log(lambda).
+activities: [1.0, 4.0, 8.0]
+max_particles_by_activity: [16, 16, 24]
+max_particles: 160
+
+preprocessing:
+  activities: ${data.activities}
+
+datamodule:
+  datasets:
+    train:
+      _target_: grand_canonical_generator.dataset.unconditional.ideal_gas.MixedActivityIdealGasDataset
+      vocab: ${data.vocab}
+      distributions: null
+      split: train
+      num_samples: 65535
+      seed: 20260720
+      archive_root: ${data.archive_root}
+      activities: ${data.activities}
+      max_particles_by_activity: ${data.max_particles_by_activity}
+      require_archive: true
+    val:
+      - _target_: grand_canonical_generator.dataset.unconditional.ideal_gas.MixedActivityIdealGasDataset
+        vocab: ${data.vocab}
+        distributions: null
+        split: val
+        num_samples: 4095
+        seed: 20260720
+        archive_root: ${data.archive_root}
+        activities: ${data.activities}
+        max_particles_by_activity: ${data.max_particles_by_activity}
+        require_archive: true
+    test:
+      - _target_: grand_canonical_generator.dataset.unconditional.ideal_gas.MixedActivityIdealGasDataset
+        vocab: ${data.vocab}
+        distributions: null
+        split: test
+        num_samples: 4095
+        seed: 20260720
+        archive_root: ${data.archive_root}
+        activities: ${data.activities}
+        max_particles_by_activity: ${data.max_particles_by_activity}
+        require_archive: true

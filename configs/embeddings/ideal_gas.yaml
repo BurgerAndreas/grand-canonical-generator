@@ -1,0 +1,31 @@
+atom_type_embedding:
+  _target_: grand_canonical_generator.model.layers.embedding.Embedding
+  num_embeddings: ${len:${data.vocab.atom_tokens}}
+  embedding_dim: 32
+  out_dim: 64
+
+time_embedding:
+  _target_: grand_canonical_generator.model.layers.embedding.TimeEmbedding
+  embedding_dim: 64
+  out_dim: 64
+
+node_count_embedding:
+  _target_: grand_canonical_generator.model.layers.embedding.ExtrapolatableCountEmbedding
+  embedding_dim: 32
+  out_dim: 64
+  # Cover high-λ supports (N_max up to 48 at λ=16). Keep min_period ≥
+  # max_count so Fourier features stay monotonic over the training range.
+  min_period: 64.0
+  max_period: 512.0
+  max_count: 64.0
+
+# Reduced chemical potential mu_tilde = log(activity) for the unit-volume
+# ideal gas. The raw scalar channel permits interpolation and extrapolation.
+chemical_potential_embedding:
+  _target_: grand_canonical_generator.model.layers.embedding.ExtrapolatableScalarEmbedding
+  embedding_dim: 32
+  out_dim: 64
+  min_period: 8.0
+  max_period: 64.0
+  value_min: -1.0
+  value_max: 3.0

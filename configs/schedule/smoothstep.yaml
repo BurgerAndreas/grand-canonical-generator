@@ -1,0 +1,2 @@
+_target_: grand_canonical_generator.flow_matching.schedules.SmoothstepSchedule
+shift: 0.8

@@ -1,0 +1,63 @@
+# @package _global_
+# Shared LJ defaults for joint GCG and morph. Each experiment selects its task.
+defaults:
+  - core
+  - /system: lj_mu_grid_feasst
+  - /interpolator: grand_canonical
+  - /embeddings: lj_small
+  - override /model: dit_v2
+  - override /model_size: 8x512
+  - _self_
+
+representation: pointcloud
+
+data:
+  max_particles: 160
+  datamodule:
+    rotate: false
+    n_augmentations: 1
+    augmentation_mode: cubic_translation
+
+trainer:
+  do_validate: false
+  do_predict: false
+  enable_midfit_validation: false
+  trainer:
+    max_steps: 60000
+
+model:
+  backbone:
+    d_cond: ${oc.eval:"${embeddings.time_embedding.out_dim} + ${embeddings.node_count_embedding.out_dim} + ${embeddings.chemical_potential_embedding.out_dim}"}
+    periodic_box_size: ${data.periodic_box_size}
+    use_absolute_position_embedding: true
+    position_output_mode: displacement
+    equivariant_output_pairs: null
+    radius_graph_cutoff: null
+    use_geometry_attention_bias: true
+    geometry_attention_bias_stride: 2
+    num_radius_graph_updates: 0
+    allow_geometry_blind_attention: false
+    rbf_embedding_args:
+      _target_: grand_canonical_generator.model.layers.embedding.RBFEmbedding
+      num_rbf: 128
+      rbf_dmax: 3.5
+      out_dim: 64
+      dropout: 0.0
+      trainable: false
+  module:
+    model:
+      chemical_potential_embedding_args: ${embeddings.chemical_potential_embedding}
+    optimizer_config:
+      scheduler: {}
+    periodic_position_loss: true
+    ema_decay: 0.999
+    ema_warmup_steps: 5000
+    enable_ema: true
+    use_ema_for_eval: true
+
+integrator:
+  integrator:
+    position_parameterization: endpoint
+    position_flow_mode: learned
+    num_integration_steps: 200
+    insertion_schedule_integration: euler

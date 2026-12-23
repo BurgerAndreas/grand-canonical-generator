@@ -1,0 +1,106 @@
+# Shared multi-head module used by all backbones.
+# Each model yaml provides ${model.head_node_dim}.
+
+heads:
+  _target_: grand_canonical_generator.model.layers.heads.MultiHeadModule
+  # Combine compatible parallel OutputHead MLPs without changing their
+  # parameter names or checkpoint representation.
+  fuse_parallel_heads: true
+
+  heads_configs:
+    graph_aggregation: mean
+
+    node_heads:
+      atom_type_head:
+        input_dim: ${model.head_node_dim}
+        output_dim: ${len:${data.vocab.atom_tokens}}
+        hidden_dim: 128
+
+      charge_head:
+        input_dim: ${model.head_node_dim}
+        output_dim: ${len:${data.vocab.charge_tokens}}
+        hidden_dim: 128
+
+      ins_intensity_head:
+        input_dim: ${model.head_node_dim}
+        output_dim: 1
+        hidden_dim: 128
+
+      do_del_head:
+        input_dim: ${model.head_node_dim}
+        output_dim: 1
+        hidden_dim: 128
+
+      do_sub_a_head:
+        input_dim: ${model.head_node_dim}
+        output_dim: 1
+        hidden_dim: 128
+
+# Atom-insertion coordinate/type head. Defaults to the K-component equivariant
+# GMM; set ``model.insertion_params.head_mode=unimodal`` to swap in the single-mode
+# (nearest-insertion) head. The unimodal head accepts and ignores ``K`` so this
+# one config block serves both. Each model yaml provides ${model.head_node_dim}.
+insertion_head:
+  _target_: ${if:${eq:${oc.select:model.insertion_params.head_mode,gmm}, gmm}, grand_canonical_generator.model.layers.heads.EquivariantGMMHead, grand_canonical_generator.model.layers.heads.EquivariantUnimodalInsertionHead}
+  _recursive_: false
+  hidden_dim: ${model.head_node_dim}
+  K: ${model.insertion_params.K}
+  mean_param: ${oc.select:model.insertion_params.mean_param,equivariant}
+  periodic_box_size: ${oc.select:data.periodic_box_size,null}
+  N_a: ${len:${data.vocab.atom_tokens}}
+  N_c: ${len:${data.vocab.charge_tokens}}
+  rbf_embedding_args:
+    _target_: grand_canonical_generator.model.layers.embedding.RBFEmbedding
+    num_rbf: 128
+    rbf_dmax: 3.5
+    out_dim: 64
+    dropout: 0.0
+    trainable: false
+
+# Stochastic insertion-coordinate proposal for ``head_mode=insertion_cfm``. The
+# location starts from the uniform location source and is transported conditionally
+# on the graph. Interpretation of the head output is selected by
+# ``model.insertion_params.coordinate_parametrization`` (``velocity`` or ``endpoint``).
+insertion_coordinate_head:
+  _target_: grand_canonical_generator.model.layers.heads.InsertionCFMCoordinateHead
+  hidden_dim: ${model.head_node_dim}
+  periodic_box_size: ${data.periodic_box_size}
+  num_rbf: 32
+  hidden_layers: 2
+  rbf_max_distance: null
+  interaction_cutoff: null
+  use_geometry_residual: false
+  distance_floor: 0.001
+  steric_aggregation: mean
+  steric_softmin_temperature: 0.15
+
+# Interaction-aware query head. Ideal-gas presets keep the half-box cutoff;
+# LJ defaults (`lj_small`) override both distances with
+# ``data.interaction_cutoff_model`` derived from rc* and coordinate normalization.
+interaction_insertion_coordinate_head:
+  _target_: grand_canonical_generator.model.layers.heads.InsertionCFMCoordinateHead
+  hidden_dim: ${model.head_node_dim}
+  periodic_box_size: ${data.periodic_box_size}
+  num_rbf: 32
+  hidden_layers: 2
+  rbf_max_distance: ${oc.eval:"${data.periodic_box_size} / 2.0"}
+  interaction_cutoff: ${oc.eval:"${data.periodic_box_size} / 2.0"}
+  use_geometry_residual: false
+  distance_floor: 0.001
+  steric_aggregation: mean
+  steric_softmin_temperature: 0.15
+
+# Candidate-scoring insertion-location head: density ratio vs uniform location-source proposals.
+# Quadratically spaced RBFs and inverse-distance inputs resolve the near-
+# contact region without hard-coding attraction vs repulsion.
+# Non-spatial graph token used for the first insertion from an empty physical graph.
+# DiT exposes a graph feature with ${model.head_node_dim} channels.
+reservoir_insertion_head:
+  _target_: grand_canonical_generator.model.layers.heads.ReservoirInsertionHead
+  input_dim: ${model.head_node_dim}
+  hidden_dim: 128
+  # ``softplus`` returns lambda directly; ``exp`` returns exp(log lambda) and
+  # lets the Poisson likelihood be evaluated in log-rate space.
+  rate_parameterization: softplus
+  # Optional hard cap on the predicted intensity (null disables it).
+  max_rate: null

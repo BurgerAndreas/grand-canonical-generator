@@ -1,0 +1,53 @@
+# @package _global_
+# Shared LJ Slurm train recipe: offline, step-budgeted, no mid-fit generative
+# validation, signal-aware step checkpoints for walltime resume.
+#
+# Compose with any LJ defaults package:
+#   experiment=<lj_experiment> train_recipe=lj_offline_step
+# Budget / cadence overrides on the CLI or from the launcher:
+#   trainer.trainer.max_steps=20000
+#   callbacks.step_checkpoint.every_n_train_steps=500
+
+trainer:
+  do_validate: false
+  do_predict: false
+  enable_midfit_validation: false
+  trainer:
+    devices: 1
+    strategy: auto
+    max_epochs: 30000
+    max_steps: null
+    check_val_every_n_epoch: 100000
+    num_sanity_val_steps: 0
+    limit_val_batches: 0
+    gradient_clip_val: 10.0
+    gradient_clip_algorithm: norm
+
+data:
+  datamodule:
+    rotate: false
+    n_augmentations: 1
+    augmentation_mode: none
+
+callbacks:
+  step_checkpoint:
+    dirpath: step_checkpoints
+    every_n_train_steps: 500
+    monitor: step
+    mode: max
+    signal_checkpoint: true
+    save_top_k: 1
+    save_last: false
+    keep_latest_checkpoint_only: true
+    verbose: false
+
+logging:
+  enabled: false
+  offline: true
+
+model:
+  module:
+    use_ema_for_eval: false
+    sanitize_nonfinite_loss: false
+    # Minimum-image CFM loss when a periodic box is present.
+    periodic_position_loss: true

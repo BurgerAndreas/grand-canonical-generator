@@ -1,0 +1,198 @@
+## DiT backbone
+defaults:
+  - /optimizer: muon_aux_adam
+  - /loss_weights: coordinate_and_edits
+  - _self_
+
+insertion_params:
+    K: 10
+    D: 3
+    # Insertion head: "gmm" (K-component mixture) or "unimodal" (single nearest
+    # insertion per node). See EquivariantUnimodalInsertionHead / heads.insertion_head.
+    # Default is the simple unimodal head: it trains faster (no edge aggregation)
+    # and reached higher molecule-stability than the gmm head, which suffers from
+    # Gaussian-NLL variance inflation.
+    head_mode: unimodal
+    # Insertion-mean parameterization: "equivariant" (edge-weighted neighbour-
+    # offset aggregation) or "mlp" (free R^3 offset from spawn-node features,
+    # consistent with the non-equivariant DiT move head pos_out). MLP is the
+    # default: the DiT backbone is not equivariant, so the equivariant mean is
+    # both inconsistent and less expressive.
+    #   model.insertion_params.head_mode=gmm model.insertion_params.mean_param=equivariant
+    mean_param: mlp
+    # ``per_node`` uses node-level insertion intensities plus an empty-state
+    # reservoir. ``graph`` uses one graph-level total insertion intensity
+    # for every cardinality and requires a parent-free coordinate head
+    # (insertion_cfm, cell_density, or candidate_scoring).
+    insertion_intensity_mode: per_node
+    # ``pending_count`` predicts E[M_t | G_t]. ``schedule_time_base_intensity``
+    # predicts E[M_u | G_u] / (1-u) and is valid with graph mode.
+    graph_intensity_parameterization: pending_count
+    # Training-only coupling between uniform insertion-CFM sources and pending
+    # targets. Periodic OT matches sources within each graph under MIC distance.
+    coordinate_coupling: independent
+    # When true, insertion CFM coordinate training and Poisson multi-insert
+    # sampling serialize pending siblings: later queries see earlier sibling
+    # positions with zero particle features. Serializes spatial proposals only.
+    sequential_sibling_conditioning: false
+
+rotate: true
+# Number of randomly-rotated copies per source molecule per training batch.
+# When > 1, the dataloader requests batch_size.train // n_augmentations unique
+# molecules per batch and the wrapper expands them with N independent random
+# rotations. Requires rotate=true and batch_size.train % n_augmentations == 0.
+n_augmentations: 1
+
+
+integrator: ${integrator.integrator}
+
+beta_sched:
+  _target_: torch.distributions.Beta
+  concentration1: 2.0
+  concentration0: 1.0
+
+linear_sched:
+  _target_: torch.distributions.Uniform
+  low: 0.0
+  high: 1.0
+
+# strategy used for sampling time during **training**
+sample_time_strategy: linear
+
+
+module:
+  # Train the configured DiT backbone and active prediction heads.
+  _target_: grand_canonical_generator.model.lightning.transformer.LightningModuleRatesTransformer
+  insertion_params: ${model.insertion_params}
+  n_atoms_strategy: ${task.n_atoms_strategy}
+  ins_noise_scale: ${task.ins_noise_scale}
+  ema_decay: 0.999
+  enable_ema: false
+  use_ema_for_eval: false
+  # DiT ignores prev_outs. Keep off.
+  use_self_conditioning: false
+  time_dist: ${if:${eq:${model.sample_time_strategy}, log}, ${model.beta_sched}, ${model.linear_sched}}
+  integrator: ${model.integrator}
+
+
+  vocab: ${data.vocab}
+
+  # Loss weighting knobs. The loss_weights dict itself is supplied by the
+  # /loss_weights group selected at the top of this file.
+  use_learnable_loss_weights: false
+  use_time_weights: false
+  # ``auto`` selects inverse-(1-t)^2 weighting for endpoint prediction and
+  # constant weighting for direct velocity. Explicit values support the
+  # matched 2x2 parameterization/weighting ablation.
+  position_loss_time_weighting: auto
+  # A cap C is equivalent to replacing 1-t by max(1-t, 1/sqrt(C)).
+  position_loss_time_weight_clamp_max: 100.0
+  # Floor on 1-t in the velocity target (x_1 - x_t) / (1 - t); caps the
+  # late-time amplification of the regression target at 1 / floor.
+  velocity_target_remaining_floor: 1e-5
+  # Optional per-node cap on the norm of the velocity target, in model units per
+  # unit time. ``null`` disables it. Rescales the target and leaves the
+  # prediction untouched, so the head is not asked for an unreachable rate.
+  velocity_target_max_norm: null
+  # Off: a non-finite step fails the job. Opt-in zeros that step and aborts at
+  # the next epoch/checkpoint barrier (no per-step host sync).
+  sanitize_nonfinite_loss: false
+  # Optional normalized grand-canonical particle-number model. Presets that enable it
+  # must use task.n_atoms_strategy=fixed so geometry is conditional on its draw.
+  particle_number_model: null
+  particle_number_loss_weight: 1.0
+
+  # Optionally initialize graph insertion intensity from the mean training particle number.
+  initialize_graph_intensity_from_mean_count: false
+  # Optional jointly learned periodic GMM coordinate source for factorized CFM.
+  # Citation: Blessing et al., ICLR 2025, arXiv:2503.00524.
+  learned_gmm_source: null
+  gmm_source_loss_weight: 0.1
+  gmm_source_variance_reg_weight: 0.01
+  gmm_source_coupling: periodic_ot
+  # Auto-enable minimum-image loss when distributions.periodic_box_size exists.
+  # Set explicitly only for an intentional periodic ablation.
+  periodic_position_loss: null
+
+  # The 'model' key is instantiated as the full DiTBackboneWithHeads
+  model:
+    _target_: grand_canonical_generator.model.backbones.dit.DiTBackboneWithHeads
+    _recursive_: false
+
+    atom_type_embedding_args: ${embeddings.atom_type_embedding}
+    time_embedding_args: ${embeddings.time_embedding}
+    node_count_embedding_args: ${embeddings.node_count_embedding}
+    # Optional graph-level thermodynamic conditioning. Kept null in legacy
+    # presets so checkpoint shapes and behaviour remain unchanged.
+    chemical_potential_embedding_args: null
+    # Ideal-gas diagnostic: with an exp-parameterized rate head, interpret its
+    # output as a residual in log b and add raw mu, so log b = mu + residual.
+    ideal_gas_mu_intensity_skip: false
+
+    backbone_model_args: ${model.backbone}
+
+    heads_args: ${heads.heads}
+    ins_head_args: ${heads.insertion_head}
+    reservoir_insertion_head_args: ${heads.reservoir_insertion_head}
+
+# Backbone dimension consumed by the shared heads config.
+head_node_dim: ${model.backbone.out_node_nf}
+
+token_weighting:
+  type_loss_token_weights: uniform
+  weight_alpha: 0.4
+
+
+backbone:
+  _target_: grand_canonical_generator.model.backbones.dit.DiTBackbone
+  _recursive_: false
+  d_input: ${embeddings.atom_type_embedding.out_dim}
+  d_cond: ${oc.eval:"${embeddings.time_embedding.out_dim} + ${embeddings.node_count_embedding.out_dim}"}
+  d_model: 512
+  out_node_nf: 256
+  num_layers: 8
+  nhead: 16
+  mlp_ratio: 4.0
+  periodic_box_size: ${oc.select:data.periodic_box_size,null}
+  use_absolute_position_embedding: true
+  position_output_mode: absolute
+  # Pair set used only by the equivariant displacement output. Every config
+  # that enables that output must select ``all_pairs`` or ``cutoff`` explicitly.
+  equivariant_output_pairs: null
+  # Geometry-biased all-pairs attention is the current default. The packed
+  # hybrid disables it and supplies a positive radius-graph message cutoff.
+  use_geometry_attention_bias: true
+  radius_graph_cutoff: null
+  # Null means one radius-graph update per DiT block when a cutoff is supplied.
+  # Set to 1 or 2 for reduced local geometry stacks. Zero is permitted only
+  # with the explicit diagnostic guard below.
+  num_radius_graph_updates: null
+  # Opt-in model variants. Both alter checkpoint behavior and should be
+  # enabled during training rather than applied post hoc at evaluation.
+  smooth_radius_graph_cutoff: false
+  smooth_equivariant_output_cutoff: null
+  # Scaling of the pair-displacement sum. sqrt_degree is an
+  # intermediate ablation between the historical mean and an extensive sum.
+  equivariant_output_aggregation: mean
+  # Softly normalize each pair vector by 1/sqrt(r^2 + eps^2) so the learned
+  # coefficient acts as a radial speed instead of a dimensionless gain. Null
+  # keeps the raw displacement, whose own-edge separation rate is proportional
+  # to the separation and so requires a 1/r coefficient to act near contact.
+  # This reparameterizes the existing channel rather than adding a second one,
+  # so the conditional velocity target stays exactly representable. Set eps well
+  # below the contact scale to keep the divergence bounded for CNF likelihoods.
+  equivariant_output_direction_epsilon: null
+  allow_geometry_blind_attention: false
+  # Affine-free normalization inside adaLN blocks. RMSNorm is an architectural
+  # ablation (it does not subtract the feature mean), not merely a kernel swap.
+  adaln_norm_type: layernorm
+  # Combine all block/final conditioning projections into one GEMM while
+  # preserving the original per-block parameters and checkpoint keys.
+  fuse_adaln_projections: true
+  rbf_embedding_args:
+    _target_: grand_canonical_generator.model.layers.embedding.RBFEmbedding
+    num_rbf: 128
+    rbf_dmax: 3.5
+    out_dim: 64
+    dropout: 0.0
+    trainable: false

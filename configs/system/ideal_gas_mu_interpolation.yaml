@@ -1,0 +1,38 @@
+# @package data
+defaults:
+  - ideal_gas_mu_mixture
+  - _self_
+
+# Train through lambda=16 and reserve two interior activities for evaluation.
+activities: [1.0, 2.0, 4.0, 8.0, 16.0]
+max_particles_by_activity: [16, 16, 16, 24, 48]
+heldout_activities: [6.0, 12.0]
+heldout_max_particles_by_activity: [24, 40]
+max_particles: 160
+
+datamodule:
+  datasets:
+    train:
+      num_samples: 65536
+    val:
+      - _target_: grand_canonical_generator.dataset.unconditional.ideal_gas.MixedActivityIdealGasDataset
+        vocab: ${data.vocab}
+        distributions: null
+        split: val
+        num_samples: 4096
+        seed: 20260720
+        archive_root: ${data.archive_root}
+        activities: ${data.activities}
+        max_particles_by_activity: ${data.max_particles_by_activity}
+        require_archive: true
+    test:
+      - _target_: grand_canonical_generator.dataset.unconditional.ideal_gas.MixedActivityIdealGasDataset
+        vocab: ${data.vocab}
+        distributions: null
+        split: test
+        num_samples: 4096
+        seed: 20260720
+        archive_root: ${data.archive_root}
+        activities: ${data.heldout_activities}
+        max_particles_by_activity: ${data.heldout_max_particles_by_activity}
+        require_archive: true

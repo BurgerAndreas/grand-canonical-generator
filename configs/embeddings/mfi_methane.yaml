@@ -1,0 +1,20 @@
+atom_type_embedding:
+  _target_: grand_canonical_generator.model.layers.embedding.Embedding
+  num_embeddings: ${len:${data.vocab.atom_tokens}}
+  embedding_dim: 32
+  out_dim: 64
+
+time_embedding:
+  _target_: grand_canonical_generator.model.layers.embedding.TimeEmbedding
+  embedding_dim: 64
+  out_dim: 64
+
+node_count_embedding:
+  _target_: grand_canonical_generator.model.layers.embedding.ExtrapolatableCountEmbedding
+  embedding_dim: 32
+  out_dim: 64
+  min_period: 16.0
+  max_period: 512.0
+  max_count: ${data.max_particles}
+
+chemical_potential_embedding: null
